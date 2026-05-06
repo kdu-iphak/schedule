@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KDU 입시박람회 일정관리자</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #1B2B5E;
+  --deep: #0D1A3E;
+  --red: #E63229;
+  --gold: #D4A843;
+  --bg: #EFF2F9;
+  --card: #FFFFFF;
+  --border: #DDE3F0;
+  --text: #1E2A4A;
+  --muted: #7A8AAA;
+  --confirmed: #1CB869;
+  --progress: #F0A500;
+  --absent: #9EABBE;
+  --applied: #3B82F6;
+  --shadow: 0 2px 20px rgba(27,43,94,0.10);
+  --shadow-lg: 0 8px 40px rgba(27,43,94,0.18);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── HEADER ─────────────────────────────── */
+.app-header{
+  background:linear-gradient(135deg,var(--deep) 0%,var(--navy) 55%,#2D47A0 100%);
+  padding:0 32px;height:60px;display:flex;align-items:center;gap:16px;
+  box-shadow:0 2px 16px rgba(13,26,62,.4);position:sticky;top:0;z-index:200;
+}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;
+  color:white;background:var(--red);padding:4px 12px;border-radius:5px;}
+.app-title{color:white;font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.app-title small{color:rgba(255,255,255,.45);font-size:11px;font-weight:400;margin-left:8px;}
+.header-actions{margin-left:auto;display:flex;gap:8px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:8px;
+  font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:600;cursor:pointer;
+  border:none;transition:all .15s;letter-spacing:-.2px;}
+.btn-primary{background:var(--red);color:white;}
+.btn-primary:hover{background:#cc2921;transform:translateY(-1px);}
+.btn-outline{background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.25);}
+.btn-outline:hover{background:rgba(255,255,255,.18);}
+.btn-sm{padding:5px 12px;font-size:11px;}
+.btn-danger{background:#fee2e2;color:#dc2626;}
+.btn-danger:hover{background:#fecaca;}
+.btn-edit{background:#EEF2FF;color:var(--navy);}
+.btn-edit:hover{background:#dde6ff;}
+.btn-success{background:#d1fae5;color:#065f46;}
+.btn-success:hover{background:#a7f3d0;}
+
+/* ── STATS ─────────────────────────────── */
+.stats-bar{background:white;border-bottom:1px solid var(--border);
+  padding:12px 32px;display:flex;gap:0;overflow-x:auto;}
+.stat-item{display:flex;align-items:center;gap:10px;padding:0 24px;
+  border-right:1px solid var(--border);}
+.stat-item:first-child{padding-left:0;}
+.stat-item:last-child{border-right:none;}
+.stat-num{font-size:24px;font-weight:900;line-height:1;}
+.stat-label{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px;line-height:1.4;}
+
+/* ── TOOLBAR ─────────────────────────────── */
+.toolbar{padding:16px 32px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.view-tabs{display:flex;background:white;border-radius:9px;padding:3px;
+  box-shadow:0 1px 6px rgba(27,43,94,.08);border:1px solid var(--border);}
+.view-tab{padding:6px 18px;border-radius:7px;font-size:12px;font-weight:600;
+  cursor:pointer;color:var(--muted);border:none;background:none;
+  font-family:'Noto Sans KR',sans-serif;transition:all .15s;}
+.view-tab.active{background:var(--navy);color:white;box-shadow:0 2px 8px rgba(27,43,94,.25);}
+.filter-select{padding:7px 12px;border-radius:8px;border:1px solid var(--border);
+  background:white;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--text);
+  cursor:pointer;}
+.search-box{padding:7px 14px;border-radius:8px;border:1px solid var(--border);
+  background:white;font-size:12px;font-family:'Noto Sans KR',sans-serif;
+  min-width:200px;outline:none;}
+.search-box:focus{border-color:var(--navy);}
+.month-nav{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.month-nav-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);
+  background:white;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.month-nav-btn:hover{background:var(--navy);color:white;border-color:var(--navy);}
+.month-label{font-size:15px;font-weight:700;color:var(--text);min-width:100px;text-align:center;}
+
+/* ── CALENDAR VIEW ─────────────────────────────── */
+.calendar-wrap{padding:0 32px 32px;}
+.cal-grid-outer{background:white;border-radius:16px;overflow:hidden;
+  box-shadow:var(--shadow);border:1px solid var(--border);}
+.weekday-row{display:grid;grid-template-columns:repeat(7,1fr);
+  background:#F4F6FC;border-bottom:1px solid var(--border);}
+.wday{text-align:center;padding:10px;font-size:11px;font-weight:700;
+  color:var(--muted);letter-spacing:.5px;}
+.wday.sun{color:#E63229;}.wday.sat{color:#3B82F6;}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);}
+.cal-cell{min-height:110px;border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);padding:6px;
+  transition:background .1s;position:relative;}
+.cal-cell:nth-child(7n){border-right:none;}
+.cal-cell:hover{background:#F8FAFF;}
+.cal-cell.other-month{background:#FAFBFD;}
+.cal-cell.today{background:#FFF8F8;}
+.cell-num{font-size:12px;font-weight:700;color:#4A5580;
+  width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;margin-bottom:3px;}
+.cal-cell.sunday .cell-num{color:#E63229;}
+.cal-cell.saturday .cell-num{color:#3B82F6;}
+.cal-cell.today .cell-num{background:var(--red);color:white;}
+.ev-chip{display:block;font-size:10px;font-weight:600;padding:2px 6px;
+  border-radius:5px;margin-bottom:2px;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:opacity .1s,transform .1s;line-height:1.5;}
+.ev-chip:hover{opacity:.8;transform:scale(1.02);}
+.chip-confirmed{background:#D1FAE5;color:#065F46;border-left:3px solid var(--confirmed);}
+.chip-progress{background:#FEF3C7;color:#92400E;border-left:3px solid var(--progress);}
+.chip-absent{background:#F1F5F9;color:#64748B;border-left:3px solid var(--absent);text-decoration:line-through;opacity:.6;}
+.chip-applied{background:#DBEAFE;color:#1E40AF;border-left:3px solid var(--applied);}
+.more-chip{font-size:10px;color:var(--muted);font-weight:600;padding:1px 4px;cursor:pointer;}
+.ev-chip{display:flex;flex-direction:column;gap:1px;}
+.chip-region{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chip-host{font-size:9px;font-weight:500;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chip-person{font-size:9px;font-weight:700;opacity:.7;white-space:nowrap;}
+
+/* ── LIST VIEW ─────────────────────────────── */
+.list-wrap{padding:0 32px 32px;}
+.list-table-wrap{background:white;border-radius:16px;overflow:hidden;
+  box-shadow:var(--shadow);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead th{background:#F4F6FC;padding:11px 14px;text-align:left;
+  font-weight:700;color:var(--muted);font-size:11px;letter-spacing:.4px;
+  border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;}
+thead th:hover{color:var(--navy);}
+tbody tr{border-bottom:1px solid #F0F3FA;transition:background .1s;}
+tbody tr:hover{background:#F8FAFF;}
+td{padding:10px 14px;vertical-align:middle;}
+.status-pill{display:inline-block;padding:2px 10px;border-radius:10px;
+  font-size:11px;font-weight:700;}
+.pill-confirmed{background:#D1FAE5;color:#065F46;}
+.pill-progress{background:#FEF3C7;color:#92400E;}
+.pill-absent{background:#F1F5F9;color:#64748B;}
+.pill-applied{background:#DBEAFE;color:#1E40AF;}
+.person-tag{display:inline-block;background:rgba(27,43,94,.08);
+  color:var(--navy);padding:1px 8px;border-radius:8px;
+  font-size:11px;font-weight:600;margin-right:3px;}
+.td-actions{display:flex;gap:4px;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+.empty-icon{font-size:48px;margin-bottom:12px;}
+
+/* ── MODAL ─────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(13,26,62,.55);
+  z-index:500;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:white;border-radius:20px;width:620px;max-width:95vw;
+  max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);
+  transform:translateY(20px) scale(.97);transition:transform .25s;}
+.modal-overlay.open .modal{transform:translateY(0) scale(1);}
+.modal-header{background:linear-gradient(135deg,var(--deep),var(--navy));
+  padding:20px 28px;display:flex;align-items:center;gap:12px;}
+.modal-header h2{color:white;font-size:16px;font-weight:700;}
+.modal-close{margin-left:auto;background:rgba(255,255,255,.15);border:none;
+  color:white;width:30px;height:30px;border-radius:50%;cursor:pointer;
+  font-size:16px;display:flex;align-items:center;justify-content:center;}
+.modal-body{padding:24px 28px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.4px;}
+input,select,textarea{padding:9px 12px;border:1.5px solid var(--border);
+  border-radius:9px;font-size:13px;font-family:'Noto Sans KR',sans-serif;
+  color:var(--text);outline:none;transition:border-color .15s;background:white;}
+input:focus,select:focus,textarea:focus{border-color:var(--navy);}
+textarea{resize:vertical;min-height:60px;}
+.modal-footer{padding:16px 28px;border-top:1px solid var(--border);
+  display:flex;gap:8px;justify-content:flex-end;}
+
+/* ── DETAIL TOOLTIP ─────────────────────────────── */
+.tooltip{position:fixed;z-index:999;background:var(--deep);color:white;
+  border-radius:14px;padding:16px 18px;width:280px;
+  box-shadow:0 8px 32px rgba(13,26,62,.45);
+  pointer-events:none;font-size:12px;line-height:1.6;
+  border-top:3px solid var(--gold);opacity:0;transition:opacity .15s;}
+.tooltip.show{opacity:1;}
+.tt-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;line-height:1.4;}
+.tt-row{display:flex;gap:8px;margin-bottom:3px;}
+.tt-lbl{color:rgba(255,255,255,.45);width:38px;flex-shrink:0;font-size:11px;}
+.tt-val{color:white;font-weight:500;}
+.tt-status{display:inline-block;padding:3px 10px;border-radius:10px;
+  font-size:11px;font-weight:700;margin-top:8px;}
+
+/* ── SNACKBAR ─────────────────────────────── */
+.snack{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(8px);
+  background:var(--navy);color:white;padding:10px 20px;border-radius:10px;
+  font-size:13px;font-weight:600;z-index:999;opacity:0;transition:all .25s;pointer-events:none;}
+.snack.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+@media(max-width:768px){
+  .app-header{padding:0 16px;}
+  .stats-bar,.toolbar,.calendar-wrap,.list-wrap{padding-left:16px;padding-right:16px;}
+  .form-grid{grid-template-columns:1fr;}
+  .form-group.full{grid-column:1;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div class="logo">KDU</div>
+  <div>
+    <div class="app-title">입시박람회 일정관리자 <small>2027학년도</small></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" onclick="exportCSV()">⬇ CSV 내보내기</button>
+    <button class="btn btn-primary" onclick="openModal()">＋ 일정 추가</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar" id="statsBar"></div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="view-tabs">
+    <button class="view-tab active" id="tab-cal" onclick="switchView('calendar')">📅 달력</button>
+    <button class="view-tab" id="tab-list" onclick="switchView('list')">📋 목록</button>
+  </div>
+  <select class="filter-select" id="filterStatus" onchange="render()">
+    <option value="">전체 상태</option>
+    <option value="확정">확정</option>
+    <option value="진행중">진행중</option>
+    <option value="신청">신청</option>
+    <option value="불참">불참</option>
+  </select>
+  <select class="filter-select" id="filterPerson" onchange="render()">
+    <option value="">전체 담당자</option>
+    <option value="김수미">김수미</option>
+    <option value="손주형">손주형</option>
+  </select>
+  <input class="search-box" id="searchBox" placeholder="🔍  행사명, 지역 검색..." oninput="render()">
+  <div class="month-nav" id="monthNav">
+    <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+</div>
+
+<!-- VIEWS -->
+<div id="calendarView" class="calendar-wrap"></div>
+<div id="listView" class="list-wrap" style="display:none"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">📅 일정 추가</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>행사명 *</label>
+          <input id="f-name" type="text" placeholder="예) 2027 강원진학지원센터 대입진학박람회">
+        </div>
+        <div class="form-group">
+          <label>도 / 광역시</label>
+          <input id="f-province" type="text" placeholder="예) 강원, 경기, 서울">
+        </div>
+        <div class="form-group">
+          <label>시 / 군 / 구</label>
+          <input id="f-city" type="text" placeholder="예) 춘천, 수원">
+        </div>
+        <div class="form-group">
+          <label>시작일 *</label>
+          <input id="f-date" type="date">
+        </div>
+        <div class="form-group">
+          <label>종료일 (다일 행사)</label>
+          <input id="f-enddate" type="date">
+        </div>
+        <div class="form-group">
+          <label>운영 시간</label>
+          <input id="f-time" type="text" placeholder="예) 10:00~17:00">
+        </div>
+        <div class="form-group">
+          <label>주최</label>
+          <input id="f-host" type="text" placeholder="예) 강원특별자치도교육청">
+        </div>
+        <div class="form-group full">
+          <label>장소</label>
+          <input id="f-venue" type="text" placeholder="예) 춘천고등학교 체육관">
+        </div>
+        <div class="form-group full">
+          <label>대상</label>
+          <input id="f-target" type="text" placeholder="예) 강원 내 고등학생 및 학부모, 교사">
+        </div>
+        <div class="form-group">
+          <label>참가 상태</label>
+          <select id="f-status">
+            <option value="신청">신청</option>
+            <option value="확정">확정</option>
+            <option value="진행중">진행중</option>
+            <option value="불참">불참</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>담당자</label>
+          <input id="f-person" type="text" placeholder="예) 김수미, 손주형">
+        </div>
+        <div class="form-group full">
+          <label>특이사항</label>
+          <textarea id="f-note" placeholder="회신 기한, 준비물, 요청사항 등"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="background:#f1f5f9;color:#64748b" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="saveEvent()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- SNACKBAR -->
+<div class="snack" id="snack"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────
+const SEED = [
+  {id:1,name:'강원진학지원센터 대입진학박람회',province:'강원',city:'춘천',date:'2026-05-16',endDate:'',time:'12:00~17:00',host:'강원특별자치도교육청',venue:'춘천고등학교',target:'강원 내 고등학생 및 학부모, 교사',status:'확정',person:'손주형',note:''},
+  {id:2,name:'정선 고교학점제 박람회',province:'강원',city:'정선',date:'2026-05-19',endDate:'',time:'09:00~17:00',host:'강원정선교육지원청',venue:'정선실내체육관',target:'고1~고3 학생, 교직원, 학부모 500명',status:'진행중',person:'손주형',note:''},
+  {id:3,name:'강원진학지원센터 대입진학박람회',province:'강원',city:'강릉',date:'2026-05-23',endDate:'',time:'12:00~17:00',host:'강원특별자치도교육청',venue:'강릉고등학교',target:'강원 내 고등학생 및 학부모, 교사',status:'확정',person:'김수미',note:''},
+  {id:4,name:'강원진학지원센터 대입진학박람회',province:'강원',city:'원주',date:'2026-05-30',endDate:'',time:'12:00~17:00',host:'강원특별자치도교육청',venue:'진광고등학교',target:'강원 내 고등학생 및 학부모, 교사',status:'확정',person:'김수미, 손주형',note:''},
+  {id:5,name:'제16회 강원특별자치도 상업경진대회',province:'강원',city:'원주',date:'2026-06-11',endDate:'',time:'10:00~17:00',host:'원주금융회계고등학교',venue:'원주금융회계고 체육관',target:'강원 도내 고등학생 및 교원',status:'진행중',person:'김수미',note:''},
+  {id:6,name:'제천에듀페스타 박람회',province:'충북',city:'제천',date:'2026-06-14',endDate:'',time:'10:00~17:00',host:'충북제천교육지원청',venue:'세명대학교 체육관',target:'제천·충주·단양·영월 중고교 학생 및 학부모',status:'불참',person:'',note:''},
+  {id:7,name:'2027 수시 항공관광 박람회',province:'인천',city:'',date:'2026-07-04',endDate:'',time:'10:00~17:00',host:'UIC',venue:'남동체육관 > 양재AT',target:'항공·관광계열 고교, 학원 학생 및 학부모',status:'진행중',person:'김수미',note:''},
+  {id:8,name:'온지성실 충북교육 2027 대입 박람회',province:'충북',city:'청주',date:'2026-07-09',endDate:'2026-07-10',time:'10:00~17:00',host:'충북교육청',venue:'청주대학교 석우문화체육관',target:'',status:'진행중',person:'손주형',note:''},
+  {id:9,name:'배움·성장·미래가 있는 철원 고교학점제·대입 박람회',province:'강원',city:'철원',date:'2026-07-10',endDate:'',time:'09:00~16:30',host:'강원특별자치도철원교육지원청',venue:'철원실내체육관',target:'철원지역 고등학교 4교 549명 및 학부모',status:'진행중',person:'손주형',note:''},
+  {id:10,name:'2027 안산 맞춤형 수시 대학입시 박람회',province:'경기',city:'안산',date:'2026-07-11',endDate:'',time:'10:00~17:00',host:'경기도안산교육지원청',venue:'추후 공지',target:'관내 고3 수험생 및 학부모 1,000여명',status:'진행중',person:'김수미',note:''},
+  {id:11,name:'경기도교육청 수시 대학입학정보박람회(남부)',province:'경기',city:'수원',date:'2026-07-11',endDate:'',time:'10:00~17:00',host:'경기도교육청',venue:'아주대학교 체육관',target:'경기도 내 고등학생, 학부모, 교사',status:'진행중',person:'손주형',note:''},
+  {id:12,name:'2026 가평 대학입시박람회',province:'경기',city:'가평',date:'2026-07-14',endDate:'',time:'10:00~16:00',host:'경기도가평교육청',venue:'가평 한석봉체육관',target:'관내 고교 학생 및 학부모 약 1,000명',status:'진행중',person:'김수미',note:''},
+  {id:13,name:'경기도교육청 수시 대학입학정보박람회(북부)',province:'경기',city:'고양',date:'2026-07-18',endDate:'',time:'10:00~17:00',host:'경기도교육청',venue:'KINTEX 전시관 6홀',target:'경기도 내 고등학생, 학부모, 교사',status:'진행중',person:'손주형',note:''},
+  {id:14,name:'2027 대교협 수시박람회',province:'서울',city:'',date:'2026-07-23',endDate:'2026-07-25',time:'10:00~17:00',host:'한국대학교육협의회',venue:'코엑스',target:'',status:'진행중',person:'김수미, 손주형',note:''},
+  {id:15,name:'광주시 대학입시박람회',province:'경기',city:'광주',date:'2026-08-01',endDate:'',time:'10:00~17:00',host:'광주시',venue:'스포츠헬스센터 3층',target:'광주시 관내 학생 및 학부모',status:'확정',person:'김수미',note:''},
+  {id:16,name:'미래이음 진로진학박람회',province:'강원',city:'화천',date:'2026-08-22',endDate:'',time:'12:30~17:00',host:'강원화천교육청',venue:'화천실내체육관',target:'화천관내 중고등학교 재학생 및 학부모',status:'불참',person:'',note:''},
+];
+
+function loadData(){
+  try{
+    const s=localStorage.getItem('kdu-fairs');
+    return s?JSON.parse(s):[...SEED];
+  }catch{return[...SEED];}
+}
+function saveData(){localStorage.setItem('kdu-fairs',JSON.stringify(events));}
+
+let events=loadData();
+let nextId=Math.max(...events.map(e=>e.id),0)+1;
+let currentView='calendar';
+let currentYear=2026,currentMonth=5;
+let editingId=null;
+
+// ─── UTILS ───────────────────────────────────────────
+function statusBadge(s){
+  const m={확정:'confirmed',진행중:'progress',불참:'absent',신청:'applied'};
+  return m[s]||'applied';
+}
+function pillClass(s){
+  const m={확정:'pill-confirmed',진행중:'pill-progress',불참:'pill-absent',신청:'pill-applied'};
+  return m[s]||'pill-applied';
+}
+function chipClass(s){
+  const m={확정:'chip-confirmed',진행중:'chip-progress',불참:'chip-absent',신청:'chip-applied'};
+  return m[s]||'chip-applied';
+}
+function ttStatusClass(s){
+  const m={확정:'background:#1CB869',진행중:'background:#F0A500',불참:'background:#9EABBE',신청:'background:#3B82F6'};
+  return m[s]||'background:#3B82F6';
+}
+function regionStr(e){
+  return [e.province,e.city].filter(Boolean).join(' ');
+}
+function filtered(){
+  const fs=document.getElementById('filterStatus').value;
+  const fp=document.getElementById('filterPerson').value;
+  const q=document.getElementById('searchBox').value.trim().toLowerCase();
+  return events.filter(e=>{
+    if(fs&&e.status!==fs)return false;
+    if(fp&&!e.person.includes(fp))return false;
+    if(q&&!e.name.toLowerCase().includes(q)&&!regionStr(e).toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+// ─── STATS ───────────────────────────────────────────
+function renderStats(){
+  const total=events.length;
+  const confirmed=events.filter(e=>e.status==='확정').length;
+  const progress=events.filter(e=>e.status==='진행중'||e.status==='신청').length;
+  const absent=events.filter(e=>e.status==='불참').length;
+  const sumi=events.filter(e=>e.person.includes('김수미')&&e.status!=='불참').length;
+  const juhyung=events.filter(e=>e.person.includes('손주형')&&e.status!=='불참').length;
+  document.getElementById('statsBar').innerHTML=`
+    <div class="stat-item"><div class="stat-num">${total}</div><div class="stat-label">전체<br>박람회</div></div>
+    <div class="stat-item"><div class="stat-num" style="color:var(--confirmed)">${confirmed}</div><div class="stat-label">확정<br>참여</div></div>
+    <div class="stat-item"><div class="stat-num" style="color:var(--progress)">${progress}</div><div class="stat-label">신청·<br>진행중</div></div>
+    <div class="stat-item"><div class="stat-num" style="color:var(--absent)">${absent}</div><div class="stat-label">불참</div></div>
+    <div class="stat-item"><div class="stat-num" style="color:#8B5CF6">${sumi}</div><div class="stat-label">김수미<br>참여</div></div>
+    <div class="stat-item"><div class="stat-num" style="color:#F97316">${juhyung}</div><div class="stat-label">손주형<br>참여</div></div>
+  `;
+}
+
+// ─── CALENDAR ───────────────────────────────────────────
+function renderCalendar(){
+  document.getElementById('monthLabel').textContent=`${currentYear}년 ${currentMonth}월`;
+  const first=new Date(currentYear,currentMonth-1,1).getDay();
+  const days=new Date(currentYear,currentMonth,0).getDate();
+  const list=filtered();
+
+  function eventsOnDay(d){
+    const ds=`${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    return list.filter(e=>{
+      if(e.date===ds)return true;
+      if(e.endDate){
+        const sd=new Date(e.date),ed=new Date(e.endDate),dd=new Date(ds);
+        return dd>sd&&dd<=ed;
+      }
+      return false;
+    });
+  }
+
+  const today=new Date();
+  let cellsHtml='';
+  for(let i=0;i<first;i++) cellsHtml+=`<div class="cal-cell other-month"></div>`;
+
+  for(let d=1;d<=days;d++){
+    const dow=(first+d-1)%7;
+    const isToday=today.getFullYear()===currentYear&&today.getMonth()+1===currentMonth&&today.getDate()===d;
+    const dayEvs=eventsOnDay(d);
+    const show=dayEvs.slice(0,3);
+    const more=dayEvs.length-3;
+
+    let chips=show.map(ev=>{
+      const persons=ev.person.split(',').map(p=>p.trim()).filter(Boolean);
+      const personHtml=persons.length
+        ? `<span class="chip-person">👤 ${persons.join(' · ')}</span>`
+        : '';
+      const hostHtml=ev.host
+        ? `<span class="chip-host">🏢 ${ev.host}</span>`
+        : '';
+      return `<span class="ev-chip ${chipClass(ev.status)}"
+        onmouseenter="showTip(event,${ev.id})"
+        onmouseleave="hideTip()"
+        onclick="openModal(${ev.id})">
+        <span class="chip-region">${regionStr(ev)||ev.name.slice(0,6)}</span>${hostHtml}${personHtml}
+      </span>`;
+    }).join('');
+    if(more>0) chips+=`<span class="more-chip">+${more}건 더보기</span>`;
+
+    cellsHtml+=`
+      <div class="cal-cell ${dow===0?'sunday':dow===6?'saturday':''} ${isToday?'today':''}">
+        <div class="cell-num">${d}</div>
+        ${chips}
+      </div>`;
+  }
+
+  const wdays=['일','월','화','수','목','금','토'];
+  document.getElementById('calendarView').innerHTML=`
+    <div class="cal-grid-outer">
+      <div class="weekday-row">${wdays.map((w,i)=>`<div class="wday ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('')}</div>
+      <div class="cal-days">${cellsHtml}</div>
+    </div>`;
+}
+
+// ─── LIST ───────────────────────────────────────────
+function renderList(){
+  const list=filtered().sort((a,b)=>a.date.localeCompare(b.date));
+  if(!list.length){
+    document.getElementById('listView').innerHTML=`
+      <div class="list-table-wrap">
+        <div class="empty-state"><div class="empty-icon">📭</div><div>등록된 일정이 없습니다.</div></div>
+      </div>`;
+    return;
+  }
+  const rows=list.map((ev,i)=>{
+    const persons=ev.person.split(',').map(p=>p.trim()).filter(Boolean);
+    const dateDisp=ev.endDate?`${ev.date.slice(5).replace('-','/')}~${ev.endDate.slice(8)}`:ev.date.slice(5).replace('-','/');
+    return `<tr>
+      <td style="color:var(--muted);font-size:11px">${i+1}</td>
+      <td style="font-weight:700;color:var(--navy);white-space:nowrap">${dateDisp}</td>
+      <td>${regionStr(ev)}</td>
+      <td style="font-weight:500;max-width:220px">${ev.name}</td>
+      <td style="color:var(--muted);font-size:11px;white-space:nowrap">${ev.time}</td>
+      <td style="font-size:11px;max-width:160px">${ev.venue}</td>
+      <td><span class="status-pill ${pillClass(ev.status)}">${ev.status}</span></td>
+      <td>${persons.map(p=>`<span class="person-tag">${p}</span>`).join('')||'—'}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-sm btn-edit" onclick="openModal(${ev.id})">수정</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteEvent(${ev.id})">삭제</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('listView').innerHTML=`
+    <div class="list-table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>일정</th><th>지역</th><th>행사명</th>
+          <th>시간</th><th>장소</th><th>상태</th><th>담당자</th><th>관리</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ─── RENDER ───────────────────────────────────────────
+function render(){
+  renderStats();
+  if(currentView==='calendar') renderCalendar();
+  else renderList();
+}
+
+function switchView(v){
+  currentView=v;
+  document.getElementById('calendarView').style.display=v==='calendar'?'block':'none';
+  document.getElementById('listView').style.display=v==='list'?'block':'none';
+  document.getElementById('monthNav').style.display=v==='calendar'?'flex':'none';
+  document.getElementById('tab-cal').classList.toggle('active',v==='calendar');
+  document.getElementById('tab-list').classList.toggle('active',v==='list');
+  render();
+}
+
+function changeMonth(d){
+  currentMonth+=d;
+  if(currentMonth>12){currentMonth=1;currentYear++;}
+  if(currentMonth<1){currentMonth=12;currentYear--;}
+  render();
+}
+
+// ─── MODAL ───────────────────────────────────────────
+function openModal(id=null){
+  editingId=id;
+  document.getElementById('modalTitle').textContent=id?'✏️ 일정 수정':'📅 일정 추가';
+  const fields=['name','province','city','date','enddate','time','host','venue','target','status','person','note'];
+  if(id){
+    const ev=events.find(e=>e.id===id);
+    if(!ev)return;
+    document.getElementById('f-name').value=ev.name||'';
+    document.getElementById('f-province').value=ev.province||'';
+    document.getElementById('f-city').value=ev.city||'';
+    document.getElementById('f-date').value=ev.date||'';
+    document.getElementById('f-enddate').value=ev.endDate||'';
+    document.getElementById('f-time').value=ev.time||'';
+    document.getElementById('f-host').value=ev.host||'';
+    document.getElementById('f-venue').value=ev.venue||'';
+    document.getElementById('f-target').value=ev.target||'';
+    document.getElementById('f-status').value=ev.status||'신청';
+    document.getElementById('f-person').value=ev.person||'';
+    document.getElementById('f-note').value=ev.note||'';
+  } else {
+    fields.forEach(f=>{ const el=document.getElementById('f-'+f); if(el) el.value=f==='status'?'신청':''; });
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  editingId=null;
+}
+
+function saveEvent(){
+  const name=document.getElementById('f-name').value.trim();
+  const date=document.getElementById('f-date').value;
+  if(!name){alert('행사명을 입력해주세요.');return;}
+  if(!date){alert('시작일을 입력해주세요.');return;}
+
+  const data={
+    name,province:document.getElementById('f-province').value.trim(),
+    city:document.getElementById('f-city').value.trim(),
+    date,endDate:document.getElementById('f-enddate').value,
+    time:document.getElementById('f-time').value.trim(),
+    host:document.getElementById('f-host').value.trim(),
+    venue:document.getElementById('f-venue').value.trim(),
+    target:document.getElementById('f-target').value.trim(),
+    status:document.getElementById('f-status').value,
+    person:document.getElementById('f-person').value.trim(),
+    note:document.getElementById('f-note').value.trim(),
+  };
+
+  if(editingId){
+    const idx=events.findIndex(e=>e.id===editingId);
+    events[idx]={...data,id:editingId};
+    showSnack('✅ 일정이 수정되었습니다.');
+  } else {
+    events.push({...data,id:nextId++});
+    // 달력을 해당 월로 이동
+    const d=new Date(date);
+    currentYear=d.getFullYear(); currentMonth=d.getMonth()+1;
+    showSnack('✅ 일정이 추가되었습니다.');
+  }
+  saveData();
+  closeModal();
+  render();
+}
+
+function deleteEvent(id){
+  if(!confirm('이 일정을 삭제하시겠습니까?'))return;
+  events=events.filter(e=>e.id!==id);
+  saveData();
+  render();
+  showSnack('🗑 일정이 삭제되었습니다.');
+}
+
+// ─── TOOLTIP ───────────────────────────────────────────
+const tooltip=document.getElementById('tooltip');
+function showTip(e,id){
+  const ev=events.find(x=>x.id===id);
+  if(!ev)return;
+  const dateStr=ev.endDate?`${ev.date} ~ ${ev.endDate}`:ev.date;
+  tooltip.innerHTML=`
+    <div class="tt-title">${ev.name}</div>
+    <div class="tt-row"><span class="tt-lbl">지역</span><span class="tt-val">${regionStr(ev)||'—'}</span></div>
+    <div class="tt-row"><span class="tt-lbl">일정</span><span class="tt-val">${dateStr}</span></div>
+    <div class="tt-row"><span class="tt-lbl">시간</span><span class="tt-val">${ev.time||'—'}</span></div>
+    <div class="tt-row"><span class="tt-lbl">장소</span><span class="tt-val">${ev.venue||'—'}</span></div>
+    <div class="tt-row"><span class="tt-lbl">담당</span><span class="tt-val">${ev.person||'—'}</span></div>
+    ${ev.note?`<div class="tt-row"><span class="tt-lbl">메모</span><span class="tt-val">${ev.note}</span></div>`:''}
+    <span class="tt-status" style="${ttStatusClass(ev.status)};color:white">${ev.status}</span>
+  `;
+  tooltip.classList.add('show');
+  moveTip(e);
+}
+function moveTip(e){
+  const x=e.clientX+14,y=e.clientY+14;
+  tooltip.style.left=Math.min(x,window.innerWidth-295)+'px';
+  tooltip.style.top=Math.min(y,window.innerHeight-220)+'px';
+}
+function hideTip(){tooltip.classList.remove('show');}
+document.addEventListener('mousemove',e=>{if(tooltip.classList.contains('show'))moveTip(e);});
+
+// ─── SNACKBAR ───────────────────────────────────────────
+function showSnack(msg){
+  const s=document.getElementById('snack');
+  s.textContent=msg;s.classList.add('show');
+  setTimeout(()=>s.classList.remove('show'),2200);
+}
+
+// ─── EXPORT ───────────────────────────────────────────
+function exportCSV(){
+  const headers=['번호','행사명','도','지역','시작일','종료일','시간','주최','장소','대상','상태','담당자','특이사항'];
+  const rows=events.map((e,i)=>[
+    i+1,e.name,e.province,e.city,e.date,e.endDate,e.time,
+    e.host,e.venue,e.target,e.status,e.person,e.note
+  ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv='\uFEFF'+[headers.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`KDU_입시박람회_${currentYear}.csv`;
+  a.click();
+  showSnack('⬇ CSV 파일이 다운로드됩니다.');
+}
+
+// ─── KEYBOARD ───────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeModal();
+  if(e.key==='ArrowLeft'&&currentView==='calendar') changeMonth(-1);
+  if(e.key==='ArrowRight'&&currentView==='calendar') changeMonth(1);
+});
+document.getElementById('modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal')) closeModal();
+});
+
+// ─── INIT ───────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
